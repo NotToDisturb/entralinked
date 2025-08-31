@@ -19,6 +19,8 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import entralinked.utility.CredentialGenerator;
 import entralinked.utility.MD5;
 
+import javax.inject.Inject;
+
 /**
  * Manager class for managing {@link User} information (Wi-Fi Connection users)
  * 
@@ -32,7 +34,8 @@ public class UserManager {
     private final Map<String, User> users = new ConcurrentHashMap<>();
     private final Map<String, ServiceSession> serviceSessions = new ConcurrentHashMap<>();
     private final File dataDirectory = new File("users");
-    
+
+    @Inject
     public UserManager() {      
         logger.info("Loading user and profile data ...");
         

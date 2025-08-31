@@ -4,12 +4,12 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.List;
 
+import lombok.RequiredArgsConstructor;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import entralinked.Entralinked;
 import entralinked.model.dlc.Dlc;
 import entralinked.model.dlc.DlcList;
 import entralinked.model.user.ServiceSession;
@@ -23,20 +23,18 @@ import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 
+import javax.inject.Inject;
+
 /**
  * HTTP handler for requests made to {@code dls1.nintendowifi.net}
  */
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 public class DlsHandler implements HttpHandler {
     
     private static final Logger logger = LogManager.getLogger();
     private final ObjectMapper mapper = new ObjectMapper(new UrlEncodedFormFactory());
     private final DlcList dlcList;
     private final UserManager userManager;
-    
-    public DlsHandler(Entralinked entralinked) {
-        this.dlcList = entralinked.getDlcList();
-        this.userManager = entralinked.getUserManager();
-    }
     
     @Override
     public void addHandlers(Javalin javalin) {

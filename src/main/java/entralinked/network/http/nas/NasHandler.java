@@ -2,6 +2,7 @@ package entralinked.network.http.nas;
 
 import java.io.IOException;
 
+import lombok.RequiredArgsConstructor;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -9,7 +10,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import entralinked.Configuration;
-import entralinked.Entralinked;
 import entralinked.model.user.ServiceCredentials;
 import entralinked.model.user.User;
 import entralinked.model.user.UserManager;
@@ -19,20 +19,18 @@ import entralinked.serialization.UrlEncodedFormFactory;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 
+import javax.inject.Inject;
+
 /**
  * HTTP handler for requests made to {@code nas.nintendowifi.net}
  */
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 public class NasHandler implements HttpHandler {
     
     private static final Logger logger = LogManager.getLogger();
     private final ObjectMapper mapper = new ObjectMapper(new UrlEncodedFormFactory()).registerModule(new JavaTimeModule());
     private final Configuration configuration;
     private final UserManager userManager;
-    
-    public NasHandler(Entralinked entralinked) {
-        this.configuration = entralinked.getConfiguration();
-        this.userManager = entralinked.getUserManager();
-    }
     
     @Override
     public void addHandlers(Javalin javalin) {

@@ -5,10 +5,10 @@ import java.security.SecureRandom;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
-import entralinked.Entralinked;
 import entralinked.model.user.GameProfile;
 import entralinked.model.user.ServiceSession;
 import entralinked.model.user.User;
@@ -30,28 +30,26 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.timeout.ReadTimeoutException;
 
+import javax.inject.Inject;
+
 /**
  * GameSpy request handler.
  */
+@Slf4j
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 public class GameSpyHandler extends SimpleChannelInboundHandler<GameSpyRequest> {
-    
-    private static final Logger logger = LogManager.getLogger();
     private final SecureRandom secureRandom = new SecureRandom();
-    private final UserManager userManager;
+    @NonNull private final UserManager userManager;
     private Channel channel;
     private String serverChallenge;
     private int sessionKey = -1; // It's pointless
     private User user;
     private GameProfile profile;
     
-    public GameSpyHandler(Entralinked entralinked) {
-        this.userManager = entralinked.getUserManager();
-    }
-    
     @Override
     public void channelActive(ChannelHandlerContext ctx) {
         channel = ctx.channel();
-        logger.debug("Sending GameSpy server challenge");
+        log.debug("Sending GameSpy server challenge");
         
         // Generate random server challenge
         serverChallenge = CredentialGenerator.generateChallenge(10);
@@ -62,7 +60,7 @@ public class GameSpyHandler extends SimpleChannelInboundHandler<GameSpyRequest> 
     
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
-        logger.debug("User {} disconnected from GameSpy server", user == null ? null : user.getRedactedId());
+        log.debug("User {} disconnected from GameSpy server", user == null ? null : user.getRedactedId());
         
         // Clear data
         serverChallenge = null;
@@ -73,24 +71,24 @@ public class GameSpyHandler extends SimpleChannelInboundHandler<GameSpyRequest> 
     
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, GameSpyRequest request) throws Exception {
-        logger.debug("Received {}", request);
+        log.debug("Received {}", request);
         request.process(this);
     }
     
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
         if(cause instanceof ClosedChannelException) {
-            logger.debug("Silently discarded ClosedChannelException");
+            log.debug("Silently discarded ClosedChannelException");
             return; // Ignore this stupid exception.
         }
         
         // Handle timeout
         if(cause instanceof ReadTimeoutException) {
-            logger.debug("User {} timed out", user == null ? null : user.getRedactedId());
+            log.debug("User {} timed out", user == null ? null : user.getRedactedId());
             return;
         }
         
-        logger.error("Exception caught in GameSpy handler", cause);
+        log.error("Exception caught in GameSpy handler", cause);
         
         // Send error message and close channel afterwards.
         sendErrorMessage(0x100, "An internal error occured on the server.", true, 0).addListener(future -> close());
@@ -104,7 +102,7 @@ public class GameSpyHandler extends SimpleChannelInboundHandler<GameSpyRequest> 
         ServiceSession session = userManager.getServiceSession(authToken, "gamespy");
         
         if(session == null) {
-            logger.debug("Rejecting GameSpy login request because the partner token is invalid");
+            log.debug("Rejecting GameSpy login request because the partner token is invalid");
             sendErrorMessage(0x200, "Invalid partner token.", request.sequenceId());
             return;
         }
@@ -114,7 +112,7 @@ public class GameSpyHandler extends SimpleChannelInboundHandler<GameSpyRequest> 
         String expectedResponse = createCredentialHash(partnerChallengeHash, authToken, clientChallenge, serverChallenge);
         
         if(!expectedResponse.equals(request.response())) {
-            logger.debug("Rejecting GameSpy login request because the challenge response is invalid");
+            log.debug("Rejecting GameSpy login request because the challenge response is invalid");
             sendErrorMessage(0x202, "Invalid response.", request.sequenceId());
             return;
         }
@@ -142,7 +140,7 @@ public class GameSpyHandler extends SimpleChannelInboundHandler<GameSpyRequest> 
             userManager.saveUser(user); // It's not too big of a deal if this fails for some reason
         }
         
-        logger.info("User {} logged in with profile {}", user.getRedactedId(), profile.getId());
+        log.info("User {} logged in with profile {}", user.getRedactedId(), profile.getId());
         
         // Prepare and send response
         sessionKey = secureRandom.nextInt(Integer.MAX_VALUE);
@@ -197,7 +195,7 @@ public class GameSpyHandler extends SimpleChannelInboundHandler<GameSpyRequest> 
     }
     
     public void handleLogout() {
-        logger.info("User {} logged out of profile {}", user.getRedactedId(), profile.getId());
+        log.info("User {} logged out of profile {}", user.getRedactedId(), profile.getId());
         sessionKey = -1; // Is there a point?
     }
     

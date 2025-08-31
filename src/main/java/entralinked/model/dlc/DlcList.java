@@ -18,12 +18,15 @@ import org.apache.logging.log4j.Logger;
 
 import entralinked.utility.Crc16;
 
+import javax.inject.Inject;
+
 public class DlcList {
     
     private static final Logger logger = LogManager.getLogger();
     private final List<Dlc> dlcList = new ArrayList<>();
     private final File dataDirectory = new File("dlc");
-    
+
+    @Inject
     public DlcList() {
         logger.info("Loading DLC ...");
         

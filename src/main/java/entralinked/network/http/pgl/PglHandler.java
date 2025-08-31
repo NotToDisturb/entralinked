@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import lombok.RequiredArgsConstructor;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -47,6 +48,8 @@ import io.javalin.http.HttpStatus;
 import io.javalin.security.BasicAuthCredentials;
 import jakarta.servlet.ServletInputStream;
 
+import javax.inject.Inject;
+
 /**
  * HTTP handler for requests made to {@code en.pokemon-gl.com}
  */
@@ -62,13 +65,14 @@ public class PglHandler implements HttpHandler {
     private final DlcList dlcList;
     private final UserManager userManager;
     private final PlayerManager playerManager;
-    
-    public PglHandler(Entralinked entralinked) {
-        this.configuration = entralinked.getConfiguration();
-        this.dlcList = entralinked.getDlcList();
-        this.userManager = entralinked.getUserManager();
-        this.playerManager = entralinked.getPlayerManager();
-        
+
+    @Inject
+    public PglHandler(Configuration configuration, DlcList dlcList, UserManager userManager, PlayerManager playerManager) {
+        this.configuration = configuration;
+        this.dlcList = dlcList;
+        this.userManager = userManager;
+        this.playerManager = playerManager;
+
         // Add all species to the sleepy list
         for(int i = 1; i <= 649; i++) {
             sleepyList.add(i);

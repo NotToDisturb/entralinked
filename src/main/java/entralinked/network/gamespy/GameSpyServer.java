@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
+import entralinked.model.user.UserManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -30,30 +31,21 @@ import io.netty.handler.timeout.ReadTimeoutHandler;
 import io.netty.util.concurrent.DefaultEventExecutor;
 import io.netty.util.concurrent.EventExecutorGroup;
 
+import javax.inject.Inject;
+
+
 public class GameSpyServer extends NettyServerBase {
-    
-    private static final Logger logger = LogManager.getLogger();
-    private static final ObjectMapper mapper = new ObjectMapper(new GameSpyMessageFactory());
-    private static final Map<String, Class<GameSpyRequest>> requestTypes = new HashMap<>();
+    private final ObjectMapper mapper;
+    private final Map<String, Class<GameSpyRequest>> requestTypes;
     private final EventExecutorGroup handlerGroup = new DefaultEventExecutor(threadFactory);
-    private final Entralinked entralinked;
-    
-    static {
-        logger.info("Mapping GameSpy request types ...");
-        DeserializationConfig config = mapper.getDeserializationConfig();
-        AnnotatedClass annotated = AnnotatedClassResolver.resolveWithoutSuperTypes(config, GameSpyRequest.class);
-        Collection<NamedType> types = mapper.getSubtypeResolver().collectAndResolveSubtypesByClass(config, annotated);
-        
-        for(NamedType type : types) {
-            if(type.hasName()) {
-                requestTypes.put(type.getName(), (Class<GameSpyRequest>)type.getType());
-            }
-        }
-    }
-    
-    public GameSpyServer(Entralinked entralinked) {
+    private final UserManager userManager;
+
+    @Inject
+    public GameSpyServer(ObjectMapper mapper, UserManager userManager, Map<String, Class<GameSpyRequest>> requestTypes) {
         super("GameSpy", 29900);
-        this.entralinked = entralinked;
+        this.mapper = mapper;
+        this.userManager = userManager;
+        this.requestTypes = requestTypes;
     }
     
     @Override
@@ -61,16 +53,16 @@ public class GameSpyServer extends NettyServerBase {
         return new ServerBootstrap()
                 .group(eventLoopGroup)
                 .channel(usingEpoll ? EpollServerSocketChannel.class : NioServerSocketChannel.class)
-                .childHandler(new ChannelInitializer<Channel>() {
-            @Override
-            protected void initChannel(Channel channel) throws Exception {
-                ChannelPipeline pipeline = channel.pipeline();
-                pipeline.addLast(new ReadTimeoutHandler(180));
-                pipeline.addLast(new DelimiterBasedFrameDecoder(512, Unpooled.wrappedBuffer("\\final\\".getBytes())));
-                pipeline.addLast(new GameSpyRequestDecoder(mapper, requestTypes));
-                pipeline.addLast(new GameSpyMessageEncoder(mapper));
-                pipeline.addLast(handlerGroup, new GameSpyHandler(entralinked));
-            }
-        }).bind(port).awaitUninterruptibly();
+                .childHandler(new ChannelInitializer<>() {
+                    @Override
+                    protected void initChannel(Channel channel) {
+                        ChannelPipeline pipeline = channel.pipeline();
+                        pipeline.addLast(new ReadTimeoutHandler(180));
+                        pipeline.addLast(new DelimiterBasedFrameDecoder(512, Unpooled.wrappedBuffer("\\final\\".getBytes())));
+                        pipeline.addLast(new GameSpyRequestDecoder(mapper, requestTypes));
+                        pipeline.addLast(new GameSpyMessageEncoder(mapper));
+                        pipeline.addLast(handlerGroup, new GameSpyHandler(userManager));
+                    }
+                }).bind(port).awaitUninterruptibly();
     }
 }

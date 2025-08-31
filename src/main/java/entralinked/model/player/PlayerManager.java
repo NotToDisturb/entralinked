@@ -20,6 +20,8 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import entralinked.GameVersion;
 import entralinked.utility.GsidUtility;
 
+import javax.inject.Inject;
+
 /**
  * Manager class for managing {@link Player} information (Global Link users)
  */
@@ -29,7 +31,8 @@ public class PlayerManager {
     private final ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
     private final Map<String, Player> playerMap = new ConcurrentHashMap<>();
     private final File dataDirectory = new File("players");
-    
+
+    @Inject
     public PlayerManager() {
         logger.info("Loading player data ...");
         

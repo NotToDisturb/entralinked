@@ -16,7 +16,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.imageio.ImageIO;
+import javax.inject.Inject;
 
+import lombok.RequiredArgsConstructor;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -56,10 +58,11 @@ public class DashboardHandler implements HttpHandler {
     private final Map<Object, BufferedImage> skinPreviewCache = new HashMap<>();
     private final DlcList dlcList;
     private final PlayerManager playerManager;
-    
-    public DashboardHandler(Entralinked entralinked) {
-        this.dlcList = entralinked.getDlcList();
-        this.playerManager = entralinked.getPlayerManager();
+
+    @Inject
+    public DashboardHandler(DlcList dlcList, PlayerManager playerManager) {
+        this.dlcList = dlcList;
+        this.playerManager = playerManager;
         
         // Load & cache skin previews
         logger.info("Loading C-Gear and Pokédex skin previews ...");
